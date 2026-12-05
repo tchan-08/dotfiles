@@ -161,6 +161,13 @@
 ;; Handle files containing extremely long lines more gracefully.
 (global-so-long-mode 1)
 
+;; Subtle parenthesis matching
+(custom-set-faces
+ '(show-paren-match
+   ((t (:background "#3a3a3a"
+        :foreground "#aaaaaa"
+        :weight normal
+        :underline nil)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 7. Window management and scrolling
