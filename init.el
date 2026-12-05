@@ -329,26 +329,36 @@
 
 
 ;;; ---------------------------------------------------------------------------
-;;; 13. Haskell and HLS
+;;; 13. Haskell, C and Eldoc
 ;;; ---------------------------------------------------------------------------
 
+;; Haskell file associations.
 (add-to-list 'auto-mode-alist '("\\.hs\\'" . haskell-mode))
 (add-to-list 'auto-mode-alist '("\\.lhs\\'" . haskell-mode))
 
-;; Start Eglot/HLS for Haskell buffers.
+;; Start Eglot for Haskell and C.
 (add-hook 'haskell-mode-hook #'eglot-ensure)
+(add-hook 'c-mode-hook #'eglot-ensure)
 
-;; Ask Eldoc to show HLS type signatures and documentation.
+;; Eldoc configuration.
+(global-eldoc-mode 1)
+
 (setq eldoc-idle-delay 0.2
       eldoc-echo-area-use-multiline-p t)
 
 (with-eval-after-load 'eglot
-  ;; Manually request Eldoc information at point.
+  ;; Configure Eldoc providers for Eglot-managed buffers.
+  (add-hook 'eglot-managed-mode-hook
+            (lambda ()
+              (setq-local eldoc-documentation-functions
+                          '(eglot-signature-eldoc-function
+                            eglot-hover-eldoc-function))))
+
+  ;; Manually request Eldoc information with C-c h.
   (define-key eglot-mode-map (kbd "C-c h") #'eldoc)
 
   ;; Let Eglot select an available documentation renderer.
   (setq eglot-documentation-renderer nil))
-
 
 ;;; ---------------------------------------------------------------------------
 ;;; 14. Typst preview
