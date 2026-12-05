@@ -1,17 +1,16 @@
-;;; init.el --- Emacs configuration -*- lexical-binding: t; -*-
+;;; -*- lexical-binding: t; -*-
 
-;; ==========================================
-;; Package management
-;; ==========================================
+;;; ---------------------------------------------------------------------------
+;;; 1. Package management
+;;; ---------------------------------------------------------------------------
 
 (require 'package)
 
 (setq package-archives
       '(("gnu"    . "https://elpa.gnu.org/packages/")
         ("nongnu" . "https://elpa.nongnu.org/nongnu/")
-        ("melpa"  . "https://melpa.org/packages/")))
-
-(setq package-archive-priorities
+        ("melpa"  . "https://melpa.org/packages/"))
+      package-archive-priorities
       '(("gnu"    . 10)
         ("nongnu" . 5)
         ("melpa"  . 1)))
@@ -27,46 +26,44 @@
                ligature
                multiple-cursors
                haskell-mode
-               vterm))
+               vterm
+               which-key
+               avy
+               vertico
+               orderless
+               marginalia
+               consult
+               embark
+               embark-consult
+               helpful))
   (unless (package-installed-p pkg)
     (package-install pkg)))
 
-;; ==========================================
-;; Load paths
-;; ==========================================
 
+;;; ---------------------------------------------------------------------------
+;;; 2. External tools and load paths
+;;; ---------------------------------------------------------------------------
+
+;; Additional Lisp libraries.
 (add-to-list 'load-path
-             (expand-file-name
-              "~/.emacs.d/site-lisp/websocket/websocket-1.16"))
-
+             (expand-file-name "~/.emacs.d/site-lisp/websocket/websocket-1.16"))
 (add-to-list 'load-path
-             (expand-file-name
-              "~/.emacs.d/site-lisp/typst-preview.el"))
+             (expand-file-name "~/.emacs.d/site-lisp/typst-preview.el"))
 
-;; ==========================================
-;; Programming language paths
-;; ==========================================
+;; Ensure Haskell and Rust/Typst tools are available to Emacs subprocesses.
+(let ((extra-paths (list (expand-file-name "~/.ghcup/bin")
+                         (expand-file-name "~/.cargo/bin"))))
+  (dolist (path extra-paths)
+    (add-to-list 'exec-path path))
+  (setenv "PATH"
+          (mapconcat #'identity
+                     (append extra-paths (list (getenv "PATH")))
+                     path-separator)))
 
-;; GHCup / Haskell
-(add-to-list 'exec-path
-             (expand-file-name "~/.ghcup/bin"))
 
-;; Rust / Typst
-(add-to-list 'exec-path
-             (expand-file-name "~/.cargo/bin"))
-
-;; Update PATH for Emacs subprocesses
-(setenv "PATH"
-        (mapconcat #'identity
-                   (list
-                    (expand-file-name "~/.ghcup/bin")
-                    (expand-file-name "~/.cargo/bin")
-                    (getenv "PATH"))
-                   path-separator))
-
-;; ==========================================
-;; Load packages
-;; ==========================================
+;;; ---------------------------------------------------------------------------
+;;; 3. Load packages
+;;; ---------------------------------------------------------------------------
 
 (require 'websocket)
 (require 'typst-preview)
@@ -77,65 +74,177 @@
 (require 'multiple-cursors)
 (require 'haskell-mode)
 
-;; ==========================================
-;; Theme
-;; ==========================================
+(require 'which-key)
+(require 'avy)
+(require 'vertico)
+(require 'orderless)
+(require 'marginalia)
+(require 'consult)
+(require 'embark)
+(require 'embark-consult)
+(require 'helpful)
+
+
+;;; ---------------------------------------------------------------------------
+;;; 4. Appearance and theme
+;;; ---------------------------------------------------------------------------
 
 (add-to-list 'custom-theme-load-path
              (expand-file-name "~/.emacs.d/themes/"))
-
 (add-to-list 'load-path
              (expand-file-name "~/.emacs.d/themes/candyflip/"))
 
 (load-theme 'base16-acid t)
 
-;; ==========================================
-;; Basic settings
-;; ==========================================
-
 (setq inhibit-startup-screen t
       inhibit-startup-message t
       warning-suppress-types '((files)))
 
-(global-display-line-numbers-mode 1)
-(show-paren-mode 1)
-(global-font-lock-mode 1)
 (tool-bar-mode -1)
 (scroll-bar-mode -1)
+(menu-bar-mode -1)
+
+(blink-cursor-mode -1)
+(show-paren-mode 1)
+(setq show-paren-delay 0)
+
 (column-number-mode 1)
+(global-font-lock-mode 1)
+(global-hl-line-mode 1)
+
+
+;;; ---------------------------------------------------------------------------
+;;; 5. General editing behaviour
+;;; ---------------------------------------------------------------------------
 
 (setq-default indent-tabs-mode nil)
+
 (electric-pair-mode 1)
+(delete-selection-mode 1)
+(global-subword-mode 1)
 
 (setq completion-ignore-case t
       read-file-name-completion-ignore-case t
       read-buffer-completion-ignore-case t)
 
-(blink-cursor-mode -1)
-
-;; ==========================================
-;; Terminal (vterm)
-;; ==========================================
-
-(with-eval-after-load 'vterm
-  ;; Let the terminal handle most keys, keeping essential Emacs window commands
-  (setq vterm-keymap-exceptions
-        '("C-x" "C-u" "C-g" "C-h" "M-x" "M-o"
-          "C-v" "M-v" "C-y" "M-y"))
-
-  ;; Auto-close the vterm buffer when you type 'exit'
-  (setq vterm-kill-buffer-on-exit t))
-
-;; Disable line numbers and Corfu autocomplete inside vterm
-(add-hook 'vterm-mode-hook
+;; Display line numbers in programming buffers.
+(add-hook 'prog-mode-hook
           (lambda ()
-            (display-line-numbers-mode -1)
-            (corfu-mode -1)))
+            (display-line-numbers-mode 1)))
 
-;; ==========================================
-;; Reverse indent
-;; ==========================================
+;; Use y/n rather than yes/no for yes-or-no prompts.
+(defalias 'yes-or-no-p 'y-or-n-p)
 
+
+;;; ---------------------------------------------------------------------------
+;;; 6. Built-in quality-of-life features
+;;; ---------------------------------------------------------------------------
+
+;; Remember cursor positions and recently opened files.
+(save-place-mode 1)
+(recentf-mode 1)
+(setq recentf-max-saved-items 100
+      recentf-max-menu-items 25)
+
+;; Persist minibuffer history and restore window configurations.
+(savehist-mode 1)
+(winner-mode 1)
+
+;; Automatically refresh buffers when files change outside Emacs.
+(global-auto-revert-mode 1)
+
+;; Give duplicate filenames distinct, path-based buffer names.
+(require 'uniquify)
+(setq uniquify-buffer-name-style 'forward
+      uniquify-separator "/")
+
+;; Handle files containing extremely long lines more gracefully.
+(global-so-long-mode 1)
+
+
+;;; ---------------------------------------------------------------------------
+;;; 7. Window management and scrolling
+;;; ---------------------------------------------------------------------------
+
+;; Restore window layouts with winner-mode (enabled above).
+;; Smooth pixel-level mouse/touchpad scrolling when supported.
+(when (fboundp 'pixel-scroll-precision-mode)
+  (pixel-scroll-precision-mode 1))
+
+(setq scroll-conservatively 101
+      scroll-margin 3
+      auto-window-vscroll nil
+      mouse-wheel-scroll-amount '(1 ((shift) . 1))
+      mouse-wheel-progressive-speed nil
+      mouse-wheel-follow-mouse t)
+
+
+;;; ---------------------------------------------------------------------------
+;;; 8. Completion and minibuffer
+;;; ---------------------------------------------------------------------------
+
+;; In-buffer completion with Corfu.
+(setq corfu-auto t
+      corfu-auto-prefix 2
+      corfu-auto-delay 0.2
+      corfu-cycle t)
+(global-corfu-mode 1)
+
+;; Minibuffer completion with Vertico.
+(vertico-mode 1)
+(setq vertico-cycle t)
+
+;; TAB inserts the currently selected Vertico candidate.
+(with-eval-after-load 'vertico
+  (define-key vertico-map (kbd "TAB") #'vertico-insert)
+  (define-key vertico-map (kbd "<tab>") #'vertico-insert))
+
+;; Flexible matching with Orderless.
+(setq completion-styles '(orderless basic)
+      completion-category-defaults nil
+      completion-category-overrides
+      '((file (styles partial-completion))))
+
+;; Candidate annotations.
+(marginalia-mode 1)
+
+
+;;; ---------------------------------------------------------------------------
+;;; 9. Consult search and navigation
+;;; ---------------------------------------------------------------------------
+
+(global-set-key (kbd "C-x b") #'consult-buffer)
+(global-set-key (kbd "C-c s") #'consult-line)
+(global-set-key (kbd "C-c f") #'consult-find)
+(global-set-key (kbd "C-c g") #'consult-ripgrep)
+
+
+;;; ---------------------------------------------------------------------------
+;;; 10. Embark actions and Helpful documentation
+;;; ---------------------------------------------------------------------------
+
+(global-set-key (kbd "C-.") #'embark-act)
+(global-set-key (kbd "C-;") #'embark-dwim)
+
+(global-set-key (kbd "C-h f") #'helpful-callable)
+(global-set-key (kbd "C-h v") #'helpful-variable)
+(global-set-key (kbd "C-h k") #'helpful-key)
+(global-set-key (kbd "C-h x") #'helpful-command)
+
+
+;;; ---------------------------------------------------------------------------
+;;; 11. Navigation and editing commands
+;;; ---------------------------------------------------------------------------
+
+;; Which-key: show available keybindings after a short pause.
+(which-key-mode 1)
+(setq which-key-idle-delay 0.3
+      which-key-separator " → ")
+
+;; Avy: jump to visible characters.
+(global-set-key (kbd "M-j") #'avy-goto-char-timer)
+
+;; Indent/outdent the current line or selected region.
 (defun my/backtab ()
   "Outdent the current line or selected lines."
   (interactive)
@@ -150,10 +259,7 @@
 (global-set-key (kbd "<backtab>") #'my/backtab)
 (global-set-key (kbd "S-TAB") #'my/backtab)
 
-;; ==========================================
-;; Move lines up and down with Alt + Arrow
-;; ==========================================
-
+;; Move the current line with Alt + Up/Down.
 (defun move-line-up ()
   "Move the current line up."
   (interactive)
@@ -170,19 +276,13 @@
 (global-set-key (kbd "M-<up>") #'move-line-up)
 (global-set-key (kbd "M-<down>") #'move-line-down)
 
-;; ==========================================
-;; Multiple cursors
-;; ==========================================
-
+;; Multiple cursors.
 (global-set-key (kbd "C-S-c C-S-c") #'mc/edit-lines)
 (global-set-key (kbd "C->") #'mc/mark-next-like-this)
 (global-set-key (kbd "C-<") #'mc/mark-previous-like-this)
 (global-set-key (kbd "C-c C-<") #'mc/mark-all-like-this)
 
-;; ==========================================
-;; Close all buffers and return to *scratch*
-;; ==========================================
-
+;; Close file-visiting buffers and return to *scratch*.
 (defun close-all-buffers-and-scratch ()
   "Close all file buffers and switch to the scratch buffer."
   (interactive)
@@ -190,102 +290,147 @@
     (dolist (buffer buffers)
       (when (and (buffer-file-name buffer)
                  (not (eq buffer (current-buffer))))
-        (kill-buffer buffer))))
-  (switch-to-buffer "*scratch*"))
+        (kill-buffer buffer)))
+    (switch-to-buffer "*scratch*")))
 
 (global-set-key (kbd "C-c C-n")
                 #'close-all-buffers-and-scratch)
 
-;; ==========================================
-;; Typst preview
-;; ==========================================
 
-(setq typst-preview-executable
-      (expand-file-name "~/.cargo/bin/tinymist"))
+;;; ---------------------------------------------------------------------------
+;;; 12. Programming language support
+;;; ---------------------------------------------------------------------------
 
-(setq typst-preview-browser "xwidget"
-      typst-preview-open-browser-automatically t)
-
-;; ==========================================
-;; Corfu completion
-;; ==========================================
-
-(setq corfu-auto t
-      corfu-auto-prefix 2
-      corfu-auto-delay 0.2
-      corfu-cycle t)
-
-(global-corfu-mode 1)
-
-;; ==========================================
-;; Haskell configuration
-;; ==========================================
-
-;; Automatically recognise Haskell files
-(add-to-list 'auto-mode-alist
-             '("\\.hs\\'" . haskell-mode))
-
-(add-to-list 'auto-mode-alist
-             '("\\.lhs\\'" . haskell-mode))
-
-;; ==========================================
-;; Eglot language servers
-;; ==========================================
+;; Show line numbers in programming buffers (configured above).
+;; Eglot language-server setup and shared performance settings.
+(setq eglot-autoshutdown t
+      eglot-sync-connect nil
+      read-process-output-max (* 1024 1024)
+      process-adaptive-read-buffering nil)
 
 (add-hook 'python-mode-hook #'eglot-ensure)
 (add-hook 'c-mode-hook #'eglot-ensure)
 (add-hook 'c++-mode-hook #'eglot-ensure)
 (add-hook 'sql-mode-hook #'eglot-ensure)
 
-;; Haskell Language Server
+;; Use Pyright for Python.
+(with-eval-after-load 'eglot
+  (add-to-list 'eglot-server-programs
+               '(python-mode . ("pyright-langserver" "--stdio"))))
+
+;; Eldoc: function signatures and documentation in the minibuffer.
+(global-eldoc-mode 1)
+(setq eldoc-idle-delay 0.2
+      eldoc-echo-area-use-multiline-p t)
+
+(add-hook 'eglot-managed-mode-hook
+          (lambda ()
+            (eldoc-mode 1)))
+
+
+;;; ---------------------------------------------------------------------------
+;;; 13. Haskell and HLS
+;;; ---------------------------------------------------------------------------
+
+(add-to-list 'auto-mode-alist '("\\.hs\\'" . haskell-mode))
+(add-to-list 'auto-mode-alist '("\\.lhs\\'" . haskell-mode))
+
+;; Start Eglot/HLS for Haskell buffers.
 (add-hook 'haskell-mode-hook #'eglot-ensure)
 
-(setq eglot-autoshutdown t
-      eglot-sync-connect nil)
+;; Ask Eldoc to show HLS type signatures and documentation.
+(setq eldoc-idle-delay 0.2
+      eldoc-echo-area-use-multiline-p t)
 
-;; ==========================================
-;; Performance
-;; ==========================================
+(with-eval-after-load 'eglot
+  ;; Manually request Eldoc information at point.
+  (define-key eglot-mode-map (kbd "C-c h") #'eldoc)
 
-(setq gc-cons-threshold (* 100 1024 1024))
-(setq gc-cons-percentage 0.6)
-(setq scroll-conservatively 101)
-(setq scroll-margin 3)
-(setq auto-window-vscroll nil)
-(setq redisplay-skip-fontification-on-input t)
-(setq jit-lock-defer-time 0.25)
-(setq frame-inhibit-implied-resize t)
+  ;; Let Eglot select an available documentation renderer.
+  (setq eglot-documentation-renderer nil))
 
-;; ==========================================
-;; Programming ligatures
-;; ==========================================
 
-(ligature-set-ligatures 'prog-mode
-  '("!=" "!==" "!!" "&&" "&&&" "&=" "++"
-    "+++" "+=" "--" "---" "-=" "->" "->>"
-    "-<" "-<<" "-~" "==" "===" "=>"
-    "=>>" "<=" "=<<" "=/=" ">>" ">>>"
-    ">>=" "<<" "<<<" "<<=" "<>" "<|>"
-    "<||>" "<-" "<--" "<->" "<-->"
-    "</" "</>" "|>" "||" "|||" "|="
-    "|-" "::" ":::" ":=" ":>" ":<"
-    ":?>" "??" "???" "?=" "**" "***"
-    "**=" "/*" "///"))
+;;; ---------------------------------------------------------------------------
+;;; 14. Typst preview
+;;; ---------------------------------------------------------------------------
+
+(setq typst-preview-executable
+      (expand-file-name "~/.cargo/bin/tinymist")
+      typst-preview-browser "xwidget"
+      typst-preview-open-browser-automatically nil)
+
+
+;;; ---------------------------------------------------------------------------
+;;; 15. Terminal (vterm)
+;;; ---------------------------------------------------------------------------
+
+(with-eval-after-load 'vterm
+  ;; Let the terminal handle most keys, while retaining selected Emacs keys.
+  (setq vterm-keymap-exceptions
+        '("C-x" "C-u" "C-g" "C-h" "M-x" "M-o"
+          "C-v" "M-v" "C-y" "M-y"))
+
+  ;; Kill the vterm buffer after the shell exits.
+  (setq vterm-kill-buffer-on-exit t))
+
+;; Disable UI features that are not useful inside the terminal.
+(add-hook 'vterm-mode-hook
+          (lambda ()
+            (display-line-numbers-mode -1)
+            (corfu-mode -1)
+            (hl-line-mode -1)))
+
+
+;;; ---------------------------------------------------------------------------
+;;; 16. Programming ligatures
+;;; ---------------------------------------------------------------------------
+
+(ligature-set-ligatures
+ 'prog-mode
+ '("!=" "!==" "!!" "&&" "&&&" "&=" "++"
+   "+++" "+=" "--" "---" "-=" "->" "->>"
+   "-<" "-<<" "-~" "==" "===" "=>"
+   "=>>" "<=" "=<<" "=/=" ">>" ">>>"
+   ">>=" "<<" "<<<" "<<=" "<>" "<|>"
+   "<||>" "<-" "<--" "<->" "<-->"
+   "</" "</>" "|>" "||" "|||" "|="
+   "|-" "::" ":::" ":=" ":>" ":<"
+   ":?>" "??" "???" "?=" "**" "***"
+   "**=" "/*" "///" "//="))
 
 (global-ligature-mode 1)
 
-;; ==========================================
-;; Backups
-;; ==========================================
+
+;;; ---------------------------------------------------------------------------
+;;; 17. Performance and responsiveness
+;;; ---------------------------------------------------------------------------
+
+(setq gc-cons-threshold (* 100 1024 1024)
+      gc-cons-percentage 0.6
+      redisplay-skip-fontification-on-input t
+      jit-lock-defer-time 0.25
+      frame-inhibit-implied-resize t)
+
+
+;;; ---------------------------------------------------------------------------
+;;; 18. Backups and autosaving
+;;; ---------------------------------------------------------------------------
 
 (setq backup-directory-alist
-      '(("." . "~/.emacs.d/backups/")))
+      '(("." . "~/.emacs.d/backups/"))
+      backup-by-copying t
+      delete-old-versions t
+      kept-new-versions 6
+      kept-old-versions 2
+      version-control t)
 
-(global-auto-revert-mode 1)
+(setq auto-save-file-name-transforms
+      `((".*" "~/.emacs.d/auto-save-list/" t)))
 
-;; ==========================================
-;; Save and restore sessions
-;; ==========================================
+
+;;; ---------------------------------------------------------------------------
+;;; 19. Session persistence
+;;; ---------------------------------------------------------------------------
 
 (desktop-save-mode 1)
 
@@ -293,15 +438,27 @@
       desktop-restore-eager 5
       desktop-auto-save-timeout 30)
 
-;; ==========================================
-;; Package selections
-;; ==========================================
+
+;;; ---------------------------------------------------------------------------
+;;; 20. Startup diagnostics
+;;; ---------------------------------------------------------------------------
+
+(add-hook 'emacs-startup-hook
+          (lambda ()
+            (message "Emacs started in %.2f seconds"
+                     (float-time
+                      (time-subtract after-init-time
+                                     before-init-time)))))
+
+
+;;; ---------------------------------------------------------------------------
+;;; 21. Custom package selections
+;;; ---------------------------------------------------------------------------
 
 (custom-set-variables
+ ;; custom-set-variables was added by Custom.
+ ;; If you edit it by hand, you could mess it up, so be careful.
+ ;; Your init file should contain only one such instance.
  '(package-selected-packages
-   '(base16-theme corfu ement haskell-mode ligature magit
-                  multiple-cursors vterm)))
-
-(custom-set-faces
-
- )
+   '(base16-theme corfu ement haskell-mode ligature magit markdown-mode
+                  multiple-cursors sweeprolog vterm)))
