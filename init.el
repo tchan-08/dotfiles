@@ -30,12 +30,20 @@
                which-key
                avy
                vertico
+               vertico-posframe
+               golden-ratio
                orderless
                marginalia
                consult
                embark
                embark-consult
-               helpful))
+               helpful
+               treemacs
+               treemacs-magit
+               all-the-icons
+               treemacs-all-the-icons
+               all-the-icons-completion))
+  
   (unless (package-installed-p pkg)
     (package-install pkg)))
 
@@ -77,6 +85,8 @@
 (require 'which-key)
 (require 'avy)
 (require 'vertico)
+(require 'vertico-posframe)
+(require 'golden-ratio)
 (require 'orderless)
 (require 'marginalia)
 (require 'consult)
@@ -163,11 +173,11 @@
 
 ;; Subtle parenthesis matching
 (custom-set-faces
- '(show-paren-match
-   ((t (:background "#3a3a3a"
-        :foreground "#aaaaaa"
-        :weight normal
-        :underline nil)))))
+ ;; custom-set-faces was added by Custom.
+ ;; If you edit it by hand, you could mess it up, so be careful.
+ ;; Your init file should contain only one such instance.
+ ;; If there is more than one, they won't work right.
+ '(show-paren-match ((t (:background "#3a3a3a" :foreground "#aaaaaa" :weight normal :underline nil)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 7. Window management and scrolling
@@ -185,6 +195,7 @@
       mouse-wheel-progressive-speed nil
       mouse-wheel-follow-mouse t)
 
+(golden-ratio-mode 1)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 8. Completion and minibuffer
@@ -195,16 +206,37 @@
       corfu-auto-prefix 2
       corfu-auto-delay 0.2
       corfu-cycle t)
+
+;; Suppress automatic completion inside comments and strings.
+(defun my/corfu-in-comment-or-string ()
+  "Return non-nil when point is inside a comment or string."
+  (let ((state (syntax-ppss)))
+    (or (nth 4 state)    ; Inside a comment.
+        (nth 8 state)))) ; Inside a string.
+
+(defun my/corfu-complete-in-code-only (original-function &rest args)
+  "Run ORIGINAL-FUNCTION only outside comments and strings."
+  (unless (my/corfu-in-comment-or-string)
+    (apply original-function args)))
+
+(advice-add 'corfu--auto-complete-deferred
+            :around #'my/corfu-complete-in-code-only)
+
 (global-corfu-mode 1)
+
 
 ;; Minibuffer completion with Vertico.
 (vertico-mode 1)
 (setq vertico-cycle t)
 
+;; Vertico posframe setup
+(vertico-posframe-mode 1)
+
 ;; TAB inserts the currently selected Vertico candidate.
 (with-eval-after-load 'vertico
   (define-key vertico-map (kbd "TAB") #'vertico-insert)
   (define-key vertico-map (kbd "<tab>") #'vertico-insert))
+
 
 ;; Flexible matching with Orderless.
 (setq completion-styles '(orderless basic)
@@ -212,18 +244,32 @@
       completion-category-overrides
       '((file (styles partial-completion))))
 
+
 ;; Candidate annotations.
 (marginalia-mode 1)
-
+(when (display-graphic-p)
+  (require 'all-the-icons-completion)
+  (all-the-icons-completion-mode 1)
+  (add-hook 'marginalia-mode-hook #'all-the-icons-completion-marginalia-setup))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 9. Consult search and navigation
-;;; ---------------------------------------------------------------------------
+;;; -----------------------------------#----------------------------------------
 
 (global-set-key (kbd "C-x b") #'consult-buffer)
 (global-set-key (kbd "C-c s") #'consult-line)
 (global-set-key (kbd "C-c f") #'consult-find)
 (global-set-key (kbd "C-c g") #'consult-ripgrep)
+(global-set-key (kbd "C-c e") 'treemacs)
+(global-set-key (kbd "M-0") 'treemacs-select-window)
+(global-set-key (kbd "C-c t f") 'treemacs-find-file)
+
+(with-eval-after-load 'treemacs
+  (when (display-graphic-p)
+    (require 'treemacs-all-the-icons)
+    (treemacs-load-theme "all-the-icons"))
+  (with-eval-after-load 'magit
+    (require 'treemacs-magit)))
 
 
 ;;; ---------------------------------------------------------------------------
@@ -237,6 +283,10 @@
 (global-set-key (kbd "C-h v") #'helpful-variable)
 (global-set-key (kbd "C-h k") #'helpful-key)
 (global-set-key (kbd "C-h x") #'helpful-command)
+
+(with-eval-after-load 'treemacs
+  (with-eval-after-load 'magit
+    (require 'treemacs-magit)))
 
 
 ;;; ---------------------------------------------------------------------------
@@ -476,6 +526,17 @@
  ;; custom-set-variables was added by Custom.
  ;; If you edit it by hand, you could mess it up, so be careful.
  ;; Your init file should contain only one such instance.
+ ;; If there is more than one, they won't work right.
  '(package-selected-packages
-   '(base16-theme corfu ement haskell-mode ligature magit markdown-mode
-                  multiple-cursors sweeprolog vterm)))
+   '(all-the-icons all-the-icons-completion base16-theme corfu ement
+                   golden-ratio haskell-mode ligature magit
+                   markdown-mode multiple-cursors pdf-tools sweeprolog
+                   treemacs treemacs-all-the-icons treemacs-magit
+                   vertico-posframe vterm)))
+
+;;; ---------------------------------------------------------------------------
+;;; 22. Miscellaneous
+;;; ---------------------------------------------------------------------------
+
+;; Enable pdf-view major mode by default when viewing .pdf files
+(add-hook 'pdf-view-mode-hook #'pdf-view-roll-minor-mode)
