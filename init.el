@@ -42,7 +42,8 @@
                treemacs-magit
                all-the-icons
                treemacs-all-the-icons
-               all-the-icons-completion))
+               all-the-icons-completion
+               solaire-mode))
   
   (unless (package-installed-p pkg)
     (package-install pkg)))
@@ -86,6 +87,7 @@
 (require 'avy)
 (require 'vertico)
 (require 'vertico-posframe)
+(require 'vertico-multiform)
 (require 'golden-ratio)
 (require 'orderless)
 (require 'marginalia)
@@ -121,6 +123,14 @@
 (column-number-mode 1)
 (global-font-lock-mode 1)
 (global-hl-line-mode 1)
+
+(custom-theme-set-faces
+ 'base16-acid
+ '(solaire-default-face ((t (:inherit default :background "#111111"))))
+ '(solaire-fringe-face ((t (:inherit fringe :background "#111111")))))
+
+(require 'solaire-mode)
+(solaire-global-mode 1)
 
 
 ;;; ---------------------------------------------------------------------------
@@ -230,7 +240,11 @@
 (setq vertico-cycle t)
 
 ;; Vertico posframe setup
-(vertico-posframe-mode 1)
+(setq vertico-multiform-commands
+      '((eval-expression posframe)
+        (t posframe)))
+
+(vertico-multiform-mode 1)
 
 ;; TAB inserts the currently selected Vertico candidate.
 (with-eval-after-load 'vertico
@@ -390,6 +404,7 @@
 ;;; ---------------------------------------------------------------------------
 
 ;; Haskell file associations.
+
 (add-to-list 'auto-mode-alist '("\\.hs\\'" . haskell-mode))
 (add-to-list 'auto-mode-alist '("\\.lhs\\'" . haskell-mode))
 
@@ -404,18 +419,36 @@
       eldoc-echo-area-use-multiline-p t)
 
 (with-eval-after-load 'eglot
-  ;; Configure Eldoc providers for Eglot-managed buffers.
+
+  ;; Show diagnostics and documentation in the minibuffer.
   (add-hook 'eglot-managed-mode-hook
             (lambda ()
               (setq-local eldoc-documentation-functions
-                          '(eglot-signature-eldoc-function
-                            eglot-hover-eldoc-function))))
+                          '(flymake-eldoc-function
+                            eglot-signature-eldoc-function
+                            eglot-hover-eldoc-function))
+              (setq-local eldoc-documentation-strategy
+                          #'eldoc-documentation-compose)))
+
+  ;; Enable HLS typed-hole filling suggestions.
+  (setq-default eglot-workspace-configuration
+                '(:haskell
+                  (:plugin
+                   (:ghcide-code-actions-fill-holes
+                    (:globalOn t)))))
+
+  ;; Show available code actions with M-RET.
+  (define-key eglot-mode-map
+              (kbd "M-RET")
+              #'eglot-code-actions)
 
   ;; Manually request Eldoc information with C-c h.
-  (define-key eglot-mode-map (kbd "C-c h") #'eldoc)
+  (define-key eglot-mode-map
+              (kbd "C-c h")
+              #'eldoc)
 
-  ;; Let Eglot select an available documentation renderer.
   (setq eglot-documentation-renderer nil))
+
 
 ;;; ---------------------------------------------------------------------------
 ;;; 14. Typst preview
@@ -527,11 +560,17 @@
  ;; If you edit it by hand, you could mess it up, so be careful.
  ;; Your init file should contain only one such instance.
  ;; If there is more than one, they won't work right.
+ '(custom-safe-themes
+   '("3f53ad0bbd87ae101ef9626be9409a5338ac4e6e901ad84b7556f82ad983b3f8"
+     "02ed43720a0cd2428886a319811648b388f61098b520fff78fe95235bd657d73"
+     "ca74e35b2faf7b7216141960790394975b1cb5b2165046c56491502c346e91a0"
+     default))
  '(package-selected-packages
    '(all-the-icons all-the-icons-completion base16-theme corfu ement
                    golden-ratio haskell-mode ligature magit
-                   markdown-mode multiple-cursors pdf-tools sweeprolog
-                   treemacs treemacs-all-the-icons treemacs-magit
+                   markdown-mode multiple-cursors pdf-tools
+                   solaire-mode sweeprolog treemacs
+                   treemacs-all-the-icons treemacs-magit
                    vertico-posframe vterm)))
 
 ;;; ---------------------------------------------------------------------------
