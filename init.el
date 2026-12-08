@@ -43,7 +43,8 @@
                all-the-icons
                treemacs-all-the-icons
                all-the-icons-completion
-               solaire-mode))
+               solaire-mode
+               drag-stuff))
   
   (unless (package-installed-p pkg)
     (package-install pkg)))
@@ -95,6 +96,7 @@
 (require 'embark)
 (require 'embark-consult)
 (require 'helpful)
+(require 'drag-stuff)
 
 
 ;;; ---------------------------------------------------------------------------
@@ -330,22 +332,10 @@
 (global-set-key (kbd "<backtab>") #'my/backtab)
 (global-set-key (kbd "S-TAB") #'my/backtab)
 
-;; Move the current line with Alt + Up/Down.
-(defun move-line-up ()
-  "Move the current line up."
-  (interactive)
-  (transpose-lines 1)
-  (forward-line -2))
+;; drag-stuff package
 
-(defun move-line-down ()
-  "Move the current line down."
-  (interactive)
-  (forward-line 1)
-  (transpose-lines 1)
-  (forward-line -1))
-
-(global-set-key (kbd "M-<up>") #'move-line-up)
-(global-set-key (kbd "M-<down>") #'move-line-down)
+(drag-stuff-global-mode 1)
+(drag-stuff-define-keys)
 
 ;; Multiple cursors.
 (global-set-key (kbd "C-S-c C-S-c") #'mc/edit-lines)
@@ -566,8 +556,8 @@
      "ca74e35b2faf7b7216141960790394975b1cb5b2165046c56491502c346e91a0"
      default))
  '(package-selected-packages
-   '(all-the-icons all-the-icons-completion base16-theme corfu ement
-                   golden-ratio haskell-mode ligature magit
+   '(all-the-icons all-the-icons-completion base16-theme corfu drag-stuff
+                   ement golden-ratio haskell-mode ligature magit
                    markdown-mode multiple-cursors pdf-tools
                    solaire-mode sweeprolog treemacs
                    treemacs-all-the-icons treemacs-magit
