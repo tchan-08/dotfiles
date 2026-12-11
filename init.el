@@ -23,6 +23,7 @@
 (dolist (pkg '(base16-theme
                magit
                corfu
+               sly
                ligature
                multiple-cursors
                haskell-mode
@@ -140,6 +141,10 @@
 ;;; ---------------------------------------------------------------------------
 
 (setq-default indent-tabs-mode nil)
+
+(setq auto-save-interval 20)
+
+(setq auto-save-timeout 1)
 
 (electric-pair-mode 1)
 (delete-selection-mode 1)
@@ -388,6 +393,14 @@
           (lambda ()
             (eldoc-mode 1)))
 
+(with-eval-after-load 'desktop
+  (add-to-list 'desktop-minor-mode-handlers
+               '(eglot--managed-mode . ignore))
+  (add-to-list 'desktop-minor-mode-handlers
+               '(eglot-inlay-hints-mode . ignore)))
+
+(setq inferior-lisp-program "sbcl")
+(add-hook 'lisp-mode-hook #'sly-mode)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 13. Haskell, C and Eldoc
@@ -558,7 +571,7 @@
  '(package-selected-packages
    '(all-the-icons all-the-icons-completion base16-theme corfu drag-stuff
                    ement golden-ratio haskell-mode ligature magit
-                   markdown-mode multiple-cursors pdf-tools
+                   markdown-mode multiple-cursors pdf-tools sly
                    solaire-mode sweeprolog treemacs
                    treemacs-all-the-icons treemacs-magit
                    vertico-posframe vterm)))

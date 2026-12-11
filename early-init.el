@@ -1,3 +1,5 @@
+;;; -*- lexical-binding: t; -*-
+
 ;;; early-init.el
 ;;; Startup optimizations
 
